@@ -280,8 +280,10 @@ export const PdfComponent = () => {
     "contractor_signature": "",
     "comments": "",
     "retention": "",
-    "invoice": 0
+    "invoice": 0,
+    "attachment_url": ""
   });
+  const [isLoading, setIsLoading] = useState(true);
 
   // Create Document Component
   const MyDocument = () => (
@@ -503,19 +505,31 @@ export const PdfComponent = () => {
   const toast = useRef(null);
 
   const handleSubmit = async () => {
-    const response = await fetch(
-      "https://sanders-hyland-server.herokuapp.com/pdf/"+ id
-    ).then((response) => response.json());
-    // console.log(response)
-    response.invoice = response.invoice.toString().padStart(5, '0')
-    if (!response.lineItems_other) {
-      response.lineItems_other = [];
-      response.lineItems_other_total = 0;
+    setIsLoading(true);
+    try {
+      const response = await fetch(
+        "https://sanders-hyland-server.herokuapp.com/pdf/"+ id
+      ).then((response) => response.json());
+      response.invoice = response.invoice.toString().padStart(5, '0')
+      if (!response.lineItems_other) {
+        response.lineItems_other = [];
+        response.lineItems_other_total = 0;
+      }
+      if (!response.attachment_url) {
+        response.attachment_url = "";
+      }
       setData(response)
-    } else {
-      setData(response)
+    } finally {
+      setIsLoading(false);
     }
-    
+  };
+
+  const handleSigned = (signedData) => {
+    setData((prev) => ({
+      ...prev,
+      ...signedData,
+      status: "signed",
+    }));
   };
 
 
@@ -604,15 +618,29 @@ export const PdfComponent = () => {
 
   });
 
+  const attachmentLink = data.attachment_url ? (
+    <a
+      className="attachment active"
+      href={"https://sanders-hyland.s3.amazonaws.com/uploads/" + data.attachment_url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      View Attachment
+    </a>
+  ) : null;
 
+  if (isLoading || !data._id) {
+    return <Loading />;
+  }
 
   if (data.status === 'started') {
     return (
       <>
       <div className='pdf_buttons'>
         <Button raised rounded severity="info" size="Lg" onClick={(e)=>{handleSubmit(data)}}>REFRESH</Button>
+        {attachmentLink}
         </div>
-      <Signature user={user} history={history} data={data}/>
+      <Signature user={user} history={history} data={data} onSigned={handleSigned} onRefresh={handleSubmit}/>
        <PDFDownloadLink 
       className="PDFDownload"
       document={<MyDocument />}
@@ -632,8 +660,9 @@ export const PdfComponent = () => {
       <>
       <div className='pdf_buttons'>
        <Button raised rounded severity="info" size="Lg" onClick={(e)=>{handleSubmit(data)}}>REFRESH</Button>
+       {attachmentLink}
        </div>
-      <Signature user={user} history={history} data={data}/>
+      <Signature user={user} history={history} data={data} onSigned={handleSigned} onRefresh={handleSubmit}/>
        <PDFDownloadLink 
       className="PDFDownload"
       document={<MyDocument />}
@@ -653,7 +682,7 @@ export const PdfComponent = () => {
       <>
 
       <div className='pdf_buttons status approved'>
-
+        {attachmentLink}
       </div>
 
        <PDFDownloadLink 
@@ -678,6 +707,7 @@ export const PdfComponent = () => {
       <Button raised rounded severity="info" size="Lg" onClick={(e)=>{handleSubmit(data)}}>REFRESH</Button>
         <Button raised rounded className="edit" severity="warning" size="Lg" onClick={(e)=>{editApp(data)}}>EDIT</Button>
         <Button raised rounded className="success" severity="success" size="Lg" onClick={(e)=>{submitApp(data)}}>RESUBMIT</Button>
+        {attachmentLink}
       </div>
 
       <div className="pm_comments_holder">
@@ -709,6 +739,7 @@ export const PdfComponent = () => {
         <Button raised rounded severity="info" size="Lg" onClick={(e)=>{handleSubmit(data)}}>REFRESH</Button>
         <Button raised rounded className="edit" severity="warning" size="Lg" onClick={(e)=>{editApp(data)}}>EDIT</Button>
         <Button raised rounded className="success" severity="success" size="Lg" onClick={(e)=>{submitApp(data)}}>SUBMIT</Button>
+        {attachmentLink}
       </div>
 
        <PDFDownloadLink 
@@ -731,7 +762,7 @@ export const PdfComponent = () => {
     return (
       <>
       <div className='pdf_buttons status approved'>
-
+        {attachmentLink}
       </div>
 
        <PDFDownloadLink 

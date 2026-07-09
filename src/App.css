@@ -33,6 +33,21 @@
     margin-right: 10px;
 }
 
+.pdf_buttons a.attachment,
+a.attachment {
+    display: none;
+}
+
+.pdf_buttons a.attachment.active,
+a.attachment.active {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 10px;
+    margin-right: 10px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
 .p-toast {
     opacity: 1;
 }

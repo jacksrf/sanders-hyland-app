@@ -164,12 +164,27 @@ class LienForm extends Component {
         
     };
 
+  getLienId() {
+    if (this.state.form && this.state.form._id) {
+      return this.state.form._id;
+    }
+    if (this.props.data && this.props.data._id) {
+      return this.props.data._id;
+    }
+    const pathParts = window.location.pathname.split('/').filter(Boolean);
+    const lienFormIndex = pathParts.indexOf('lien-form');
+    if (lienFormIndex !== -1 && pathParts[lienFormIndex + 1]) {
+      return pathParts[lienFormIndex + 1];
+    }
+    return null;
+  }
+
   async setSelectedFile(event) {
     this.setState({
           loadingStatus: true
     }); 
     console.log(event)
-    const form = this.state.form;
+    const form = { ...this.state.form };
     const file_data = new FormData();
     console.log(event.target.files[0])
     file_data.append('file', event.target.files[0]);
@@ -185,6 +200,26 @@ class LienForm extends Component {
     console.log(response)
     if (response.status === "success") {
       form.attachment_url = response.filePath.replace('https://sanders-hyland.s3.amazonaws.com/uploads/', "");
+
+      // Persist attachment on existing applications immediately so it is
+      // available for review even if the user forgets to click Save again.
+      const lienId = this.getLienId();
+      if (lienId) {
+        try {
+          const payload = { ...form };
+          delete payload._id;
+          await fetch("https://sanders-hyland-server.herokuapp.com/lien/update/" + lienId, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          }).then((updateResponse) => updateResponse.json());
+        } catch (error) {
+          console.error("Failed to persist attachment on application:", error);
+        }
+      }
+
       this.setState({
         attachementStatus: true,
         attachementStatusError: false,
@@ -555,7 +590,7 @@ class LienForm extends Component {
 }
 
   async handleSubmit(e) {
-    const studentId = window.location.href.replace('https://', '').replace('http://', '').split('/')[2]
+    const studentId = this.getLienId();
     // e.preventDefault();
      const form = this.state.form;
      console.log(form)
@@ -565,7 +600,7 @@ class LienForm extends Component {
         form: form
       });
 
-      if (this.state.form._id) {
+      if (studentId) {
         var response = await fetch("https://sanders-hyland-server.herokuapp.com/lien/update/"+ studentId, {
             method: "POST",
             headers: {
@@ -608,12 +643,12 @@ class LienForm extends Component {
 
   async handleSave(e) {
     console.log(this.state.form)
-    const studentId = window.location.href.replace('https://', '').replace('http://', '').split('/')[2]
+    const studentId = this.getLienId();
     e.preventDefault();
       console.log(studentId)
       console.log(this.state.form)
       if (this.state.form.jobNumber != "" && this.state.form.job_id != "") {
-      if (studentId != undefined) {
+      if (studentId) {
         console.log(this.state.form)
         var response = await fetch("https://sanders-hyland-server.herokuapp.com/lien/update/"+ studentId, {
            method: "POST",
@@ -659,7 +694,10 @@ class LienForm extends Component {
   
   
   async handleDataUpdate() {
-    const studentId = window.location.href.replace('https://', '').replace('http://', '').split('/')[2]
+    const studentId = this.getLienId()
+    if (!studentId) {
+      return;
+    }
     const response = await fetch(
       "https://sanders-hyland-server.herokuapp.com/pdf/"+ studentId
     ).then((response) => response.json());
@@ -1175,10 +1213,27 @@ return (
 
           <Form.Group className="form_row section attachment">
             <div className="section_title">Add File Attachment:</div>
-            <div className={this.state.form.attachment_url ? 'attachementSaved active' : 'attachementSaved'}>Current attachment: {this.state.form.attachment_url}</div>
+            <div className={this.state.form.attachment_url ? 'attachementSaved active' : 'attachementSaved'}>
+              Current attachment:{" "}
+              {this.state.form.attachment_url ? (
+                <a
+                  href={"https://sanders-hyland.s3.amazonaws.com/uploads/" + this.state.form.attachment_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {this.state.form.attachment_url}
+                </a>
+              ) : (
+                "None"
+              )}
+            </div>
             <Form.Control type="file" onChange={(e) => this.setSelectedFile(e)}/>
             <span className={this.state.attachementStatusError ? 'attachementError active' : 'attachementError'}>Attachment Upload Failed!</span>
-            <span className={this.state.attachementStatus ? 'attachementSuccess active' : 'attachementSuccess'}>Attachment Upload Successful! Click save or submit to connect it to the application!</span>
+            <span className={this.state.attachementStatus ? 'attachementSuccess active' : 'attachementSuccess'}>
+              {this.getLienId()
+                ? "Attachment Upload Successful! It has been added to this application."
+                : "Attachment Upload Successful! Click save or submit to connect it to the application!"}
+            </span>
           </Form.Group>
 
          

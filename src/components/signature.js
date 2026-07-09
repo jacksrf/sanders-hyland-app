@@ -1,86 +1,153 @@
 import React, { Component } from 'react'
-import ReactDOM from 'react-dom'
 import SignaturePad from 'react-signature-canvas'
-import { Button, Alert } from "reactstrap";
+import { Button } from "reactstrap";
 
 import styles from './styles.module.css'
 
 class Signature extends Component {
 
   constructor(props) {
-    console.log(props)
     super(props);
-    const user = this.props.user;
     this.state = {
-      "trimmedDataURL": null,
-      "signActive": false,
-      "signError": false,
+      trimmedDataURL: null,
+      signActive: false,
+      signError: false,
+      saving: false,
+      saveError: false,
     }
     this.editApp = this.editApp.bind(this);
     this.signApp = this.signApp.bind(this);
     this.trim = this.trim.bind(this);
-    this.updateSigImage = this.updateSigImage.bind(this);
+    this.close = this.close.bind(this);
   };
 
   sigPad = {}
+
   clear = () => {
-    this.sigPad.clear()
+    if (this.sigPad && this.sigPad.clear) {
+      this.sigPad.clear()
+    }
   }
 
-  async updateSigImage() {
-    console.log(this.state)
+  close = () => {
+    this.clear()
+    this.setState({
+      signActive: false,
+      signError: false,
+      saveError: false,
+    });
   }
+
   async trim() {
-    const checkForSignature = this.sigPad.isEmpty(); 
-    console.log(checkForSignature)
-    console.log(this.sigPad.getTrimmedCanvas().toDataURL('image/png'))
-    if (checkForSignature === false) {
-      var signature_image = this.sigPad.getTrimmedCanvas().toDataURL('image/png').toString();
+    if (this.state.saving) {
+      return;
+    }
+
+    const lienId = this.props.data && this.props.data._id;
+    if (!lienId) {
+      this.setState({
+        saveError: true,
+        signError: false,
+      });
+      return;
+    }
+
+    const checkForSignature = this.sigPad.isEmpty();
+    if (checkForSignature) {
+      this.setState({
+        signError: true,
+        saveError: false,
+      });
+      return;
+    }
+
+    const signature_image = this.sigPad.getTrimmedCanvas().toDataURL('image/png').toString();
     this.setState({
       trimmedDataURL: signature_image,
-      signActive: false
+      saving: true,
+      signError: false,
+      saveError: false,
     });
-    var newData = this.props.data;
-    newData.contractor_signature = signature_image;
-    newData.pm_signature = '';
-    newData.status = 'signed';
-    console.log(newData)
-    var response = await fetch("https://sanders-hyland-server.herokuapp.com/update-signature/" + this.props.data._id, {
-       method: "POST",
-       headers: {
-         "Content-Type": "application/json",
-       },
-       body: JSON.stringify(newData),
-    })
-    .then((response) => response.json())
-    console.log(response)
-    window.location.reload(false);
-    } else {
+
+    const newData = {
+      ...this.props.data,
+      contractor_signature: signature_image,
+      pm_signature: this.props.data.pm_signature || '',
+      status: 'signed',
+    };
+    delete newData._id;
+
+    try {
+      const response = await fetch(
+        "https://sanders-hyland-server.herokuapp.com/update-signature/" + lienId,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(newData),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Signature save failed with status " + response.status);
+      }
+
+      await response.json();
+
       this.setState({
-        signError: true
+        signActive: false,
+        saving: false,
       });
 
+      // Prefer in-place refresh so the page does not reset to "started"
+      // and re-prompt for a signature.
+      if (typeof this.props.onSigned === 'function') {
+        this.props.onSigned({
+          ...this.props.data,
+          _id: lienId,
+          contractor_signature: signature_image,
+          status: 'signed',
+        });
+      } else if (typeof this.props.onRefresh === 'function') {
+        this.props.onRefresh();
+      }
+    } catch (error) {
+      console.error(error);
+      this.setState({
+        saving: false,
+        saveError: true,
+      });
     }
-    
   }
+
   signApp() {
-    this.setState({signActive:true});
+    if (!this.props.data || !this.props.data._id) {
+      this.setState({
+        saveError: true,
+      });
+      return;
+    }
+    this.setState({
+      signActive: true,
+      signError: false,
+      saveError: false,
+    });
   }
+
   editApp() {
-    console.log(this.props.data)
+    if (!this.props.data || !this.props.data._id) {
+      return;
+    }
     this.props.history.push('/lien-form/' + this.props.data._id)
   }
 
-  componentDidUpdate(prevProps, prevState, snapshot) {
-    console.log(prevState)
-    console.log(snapshot)
-    console.log(this.state)
-  }
   render () {
     return <div>
     <div className={ this.state.signActive ? 'signature active' : 'signature' }>
       <div className="signatureInner">
           <div className={this.state.signError ? 'error active' : 'error'}>Please sign your name before you submit!</div>
+          <div className={this.state.saveError ? 'error active' : 'error'}>Unable to save signature. Please wait for the application to finish loading and try again.</div>
         <div className="instructions">Sign Here (use your finger or mouse):</div>
         <div className={styles.container}>
           <div className={styles.sigContainer}>
@@ -88,11 +155,14 @@ class Signature extends Component {
             ref={(ref) => { this.sigPad = ref }} />
           </div>
           <div>
-            <button className={styles.buttons} onClick={this.clear}>
+            <button className={styles.buttons} onClick={this.clear} disabled={this.state.saving}>
               CLEAR
             </button>
-            <button className={styles.buttons} onClick={this.trim}>
-              SAVE
+            <button className={styles.buttons} onClick={this.close} disabled={this.state.saving}>
+              CLOSE
+            </button>
+            <button className={styles.buttons} onClick={this.trim} disabled={this.state.saving}>
+              {this.state.saving ? 'SAVING...' : 'SAVE'}
             </button>
           </div>
         </div>
