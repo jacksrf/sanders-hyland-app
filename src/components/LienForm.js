@@ -2,7 +2,7 @@ import React, { Component, useRef } from "react";
 import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { Row, Col } from "reactstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useAuth0, withAuthenticationRequired } from "@auth0/auth0-react";
+import { useAuth } from "../auth/AuthContext";
 import ReactPDF from '@react-pdf/renderer';
 
 import Loading from "../components/Loading";

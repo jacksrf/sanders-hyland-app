@@ -1,7 +1,8 @@
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { Alert } from "reactstrap";
 import Highlight from "../components/Highlight";
-import { useAuth0, withAuthenticationRequired } from "@auth0/auth0-react";
+import { useAuth } from "../auth/AuthContext";
+import RequireAuth from "../components/RequireAuth";
 import { getConfig } from "../config";
 import Loading from "../components/Loading";
 import LienForm from "../components/LienForm";
@@ -255,7 +256,7 @@ export const PdfComponent = () => {
 
   const history = useHistory();
   // const history = '';
-  const {user} = useAuth0();
+  const {user} = useAuth();
   // var sigCanvas = {}
   const [data, setData] = useState({
     "_id":"",
@@ -785,6 +786,4 @@ export const PdfComponent = () => {
 
 };
 
-export default withAuthenticationRequired(PdfComponent, {
-  onRedirecting: () => <Loading />,
-});
+export default RequireAuth(PdfComponent);

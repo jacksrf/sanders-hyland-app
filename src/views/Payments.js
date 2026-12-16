@@ -3,7 +3,8 @@ import { Container, Row, Col } from "reactstrap";
 import { useEffect, useState } from "react";
 import Highlight from "../components/Highlight";
 import Loading from "../components/Loading";
-import { useAuth0, withAuthenticationRequired } from "@auth0/auth0-react";
+import { useAuth } from "../auth/AuthContext";
+import RequireAuth from "../components/RequireAuth";
 import {Form} from 'react-bootstrap';
 import { useHistory } from 'react-router-dom';
 import classNames from 'classnames';
@@ -27,8 +28,7 @@ import "primereact/resources/themes/lara-light-indigo/theme.css";
 import "primereact/resources/primereact.min.css";
 
 export const PaymentsComponent = () => {
-  console.log(useAuth0())
-  const { user } = useAuth0();
+  const { user } = useAuth();
   console.log(user)
   const [userFull, setUser] = useState({
     "_id": "",
@@ -280,6 +280,4 @@ const dateBodyTemplate = (rowData) => {
   );
 };
 
-export default withAuthenticationRequired(PaymentsComponent, {
-  onRedirecting: () => <Loading />,
-});
+export default RequireAuth(PaymentsComponent);

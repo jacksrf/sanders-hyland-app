@@ -25,10 +25,12 @@ import {
   DropdownItem,
 } from "reactstrap";
 
-import { useAuth0 } from "@auth0/auth0-react";
+import { useAuth } from "../auth/AuthContext";
+import { useHistory } from "react-router-dom";
 
 const NavBar = () => {
   const profile_menu = useRef(null);
+  const history = useHistory();
   var items;
 
   var profile_items;
@@ -42,9 +44,8 @@ const NavBar = () => {
   const {
     user,
     isAuthenticated,
-    loginWithRedirect,
     logout,
-  } = useAuth0();
+  } = useAuth();
   const [userFull, setUser] = useState({
     "_id": "",
     "name": ""
@@ -66,10 +67,10 @@ const NavBar = () => {
       return response
   }
 
-   const logoutWithRedirect = () =>
-    logout({
-      returnTo: window.location.origin,
-    });
+   const logoutWithRedirect = () => {
+    logout();
+    history.push("/");
+  };
 
   const toggle = () => setIsOpen(!isOpen);
 
@@ -139,7 +140,7 @@ const NavBar = () => {
         label="Log in"
         raised              
                    severity="warning" rounded
-                   onClick={() => loginWithRedirect({})}
+                   onClick={() => history.push("/login")}
                   > 
                
                   </Button>

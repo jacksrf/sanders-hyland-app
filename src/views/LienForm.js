@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Alert } from "reactstrap";
 import Highlight from "../components/Highlight";
-import { useAuth0, withAuthenticationRequired } from "@auth0/auth0-react";
-import { getConfig } from "../config";
+import { useAuth } from "../auth/AuthContext";
+import RequireAuth from "../components/RequireAuth";
 import Loading from "../components/Loading";
 import LienForm from "../components/LienForm";
 import { useHistory, useLocation } from 'react-router-dom';
@@ -21,7 +21,7 @@ export const LienFormComponent = () => {
   console.log(location.pathname)
   const id = location.pathname.replace('/lien-form', '').replace('/', '')
   console.log('id', id);
-  const {user} = useAuth0();
+  const {user} = useAuth();
   const history= useHistory();
   var date = moment().format()
   console.log(user)
@@ -128,6 +128,4 @@ export const LienFormComponent = () => {
 
 
 
-export default withAuthenticationRequired(LienFormComponent, {
-  onRedirecting: () => <Loading />,
-});
+export default RequireAuth(LienFormComponent);

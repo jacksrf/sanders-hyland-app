@@ -6,11 +6,11 @@ import Loading from "./components/Loading";
 import NavBar from "./components/NavBar";
 import Footer from "./components/Footer";
 import Home from "./views/Home";
-import Profile from "./views/Profile";
+import Login from "./views/Login";
 import Payments from "./views/Payments";
 import LienForm from "./views/LienForm";
 import Pdf from "./views/Pdf";
-import { useAuth0 } from "@auth0/auth0-react";
+import { useAuth } from "./auth/AuthContext";
 import history from "./utils/history";
 
 // styles
@@ -21,7 +21,7 @@ import initFontAwesome from "./utils/initFontAwesome";
 initFontAwesome();
 
 const App = () => {
-  const { isLoading, error, user } = useAuth0();
+  const { isLoading, error } = useAuth();
 
   if (error) {
     return <div>Oops... {error.message}</div>;
@@ -38,6 +38,7 @@ const App = () => {
         <Container className="flex-grow-1 mt-5">
           <Switch>
             <Route path="/" exact component={Home} />
+            <Route path="/login" component={Login} />
             <Route path="/payments-submitted" component={Payments} />
             <Route path="/lien-form" component={LienForm} />
             <Route path="/pdf" component={Pdf} />

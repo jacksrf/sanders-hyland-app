@@ -5,7 +5,7 @@ import React, {
 
 import logo from "../assets/sanders-hyland-logo-lg.png";
 import { Card } from 'primereact/card';
-import { useAuth0 } from "@auth0/auth0-react";
+import { useAuth } from "../auth/AuthContext";
 
 import 'primeicons/primeicons.css';  
 import "primereact/resources/themes/lara-light-indigo/theme.css";     
@@ -16,9 +16,7 @@ const Hero = () => {
   const {
     user,
     isAuthenticated,
-    loginWithRedirect,
-    logout,
-  } = useAuth0();
+  } = useAuth();
   const [userFull, setUser] = useState({
     "_id": "",
     "name": ""
