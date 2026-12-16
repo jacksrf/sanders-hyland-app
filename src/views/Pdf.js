@@ -1,7 +1,8 @@
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { Alert } from "reactstrap";
 import Highlight from "../components/Highlight";
-import { useAuth0, withAuthenticationRequired } from "@auth0/auth0-react";
+import { useAuth } from "../auth/AuthContext";
+import RequireAuth from "../components/RequireAuth";
 import { getConfig } from "../config";
 import Loading from "../components/Loading";
 import LienForm from "../components/LienForm";
@@ -33,6 +34,7 @@ import "primereact/resources/primereact.min.css";
 import logo_small from "../assets/sanders-hyland-logo-lg.png";
 import roboto from "../assets/fonts/Roboto-Regular.ttf"
 import robotoBold from "../assets/fonts/Roboto-Bold.ttf"
+import { apiFetch } from "../api";
 // Create styles
 
 Font.register({ family: 'Roboto', src: roboto })
@@ -255,7 +257,7 @@ export const PdfComponent = () => {
 
   const history = useHistory();
   // const history = '';
-  const {user} = useAuth0();
+  const {user} = useAuth();
   // var sigCanvas = {}
   const [data, setData] = useState({
     "_id":"",
@@ -507,8 +509,8 @@ export const PdfComponent = () => {
   const handleSubmit = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(
-        "https://sanders-hyland-server.herokuapp.com/pdf/"+ id
+      const response = await apiFetch(
+        "/pdf/"+ id
       ).then((response) => response.json());
       response.invoice = response.invoice.toString().padStart(5, '0')
       if (!response.lineItems_other) {
@@ -549,7 +551,7 @@ export const PdfComponent = () => {
       } else {
         toast.current.clear();
         try {
-          var res = await fetch("https://sanders-hyland-server.herokuapp.com/lien/submit/"+ item._id, {
+          var res = await apiFetch("/lien/submit/"+ item._id, {
              method: "POST",
              headers: {
                "Content-Type": "application/json",
@@ -785,6 +787,4 @@ export const PdfComponent = () => {
 
 };
 
-export default withAuthenticationRequired(PdfComponent, {
-  onRedirecting: () => <Loading />,
-});
+export default RequireAuth(PdfComponent);

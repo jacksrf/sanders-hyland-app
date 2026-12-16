@@ -1,44 +1,30 @@
-const mockConfig = (config) => {
-  // doMock is not hoisted to the top, which means we can mock the module
-  // on a per-test basis. Jest does not return mock objects
-  // for these types of static file modules.
-  jest.doMock(
-    "../auth_config.json",
-    () => ({
-      domain: "test-domain.com",
-      clientId: "123",
-      ...config,
-    }),
-    { virtual: true }
-  );
-};
+import { getApiBaseUrl } from "../config";
+
+const DEFAULT_BASE_URL = "https://sanders-hyland-server.herokuapp.com";
 
 describe("The config module", () => {
+  const original = process.env.REACT_APP_API_BASE_URL;
+
   afterEach(() => {
-    jest.resetModules();
+    if (original === undefined) {
+      delete process.env.REACT_APP_API_BASE_URL;
+    } else {
+      process.env.REACT_APP_API_BASE_URL = original;
+    }
   });
 
-  it("should omit the audience if not in the config json", () => {
-    mockConfig();
-
-    const { getConfig } = require("../config");
-
-    expect(getConfig().audience).not.toBeDefined();
+  it("falls back to the production API when no override is set", () => {
+    delete process.env.REACT_APP_API_BASE_URL;
+    expect(getApiBaseUrl()).toBe(DEFAULT_BASE_URL);
   });
 
-  it("should omit the audience if left at a default value", () => {
-    mockConfig({ audience: "YOUR_API_IDENTIFIER" });
-
-    const { getConfig } = require("../config");
-
-    expect(getConfig().audience).not.toBeDefined();
+  it("uses REACT_APP_API_BASE_URL when set", () => {
+    process.env.REACT_APP_API_BASE_URL = "http://localhost:4000";
+    expect(getApiBaseUrl()).toBe("http://localhost:4000");
   });
 
-  it("should return the audience if specified", () => {
-    mockConfig({ audience: "test-api" });
-
-    const { getConfig } = require("../config");
-
-    expect(getConfig().audience).toEqual("test-api");
+  it("ignores a blank override", () => {
+    process.env.REACT_APP_API_BASE_URL = "   ";
+    expect(getApiBaseUrl()).toBe(DEFAULT_BASE_URL);
   });
 });

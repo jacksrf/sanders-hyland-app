@@ -25,10 +25,13 @@ import {
   DropdownItem,
 } from "reactstrap";
 
-import { useAuth0 } from "@auth0/auth0-react";
+import { useAuth } from "../auth/AuthContext";
+import { useHistory } from "react-router-dom";
+import { apiFetch } from "../api";
 
 const NavBar = () => {
   const profile_menu = useRef(null);
+  const history = useHistory();
   var items;
 
   var profile_items;
@@ -42,9 +45,8 @@ const NavBar = () => {
   const {
     user,
     isAuthenticated,
-    loginWithRedirect,
     logout,
-  } = useAuth0();
+  } = useAuth();
   const [userFull, setUser] = useState({
     "_id": "",
     "name": ""
@@ -54,7 +56,7 @@ const NavBar = () => {
 
   const handleDataUpdate = async (email) => {
     console.log(email)
-      var response = await fetch("https://sanders-hyland-server.herokuapp.com/user/"+ email, {
+      var response = await apiFetch("/user/"+ email, {
         // mode:'no-cors',
        method: "GET",
        headers: {
@@ -66,10 +68,10 @@ const NavBar = () => {
       return response
   }
 
-   const logoutWithRedirect = () =>
-    logout({
-      returnTo: window.location.origin,
-    });
+   const logoutWithRedirect = () => {
+    logout();
+    history.push("/");
+  };
 
   const toggle = () => setIsOpen(!isOpen);
 
@@ -139,7 +141,7 @@ const NavBar = () => {
         label="Log in"
         raised              
                    severity="warning" rounded
-                   onClick={() => loginWithRedirect({})}
+                   onClick={() => history.push("/login")}
                   > 
                
                   </Button>

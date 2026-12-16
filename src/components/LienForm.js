@@ -2,7 +2,7 @@ import React, { Component, useRef } from "react";
 import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { Row, Col } from "reactstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useAuth0, withAuthenticationRequired } from "@auth0/auth0-react";
+import { useAuth } from "../auth/AuthContext";
 import ReactPDF from '@react-pdf/renderer';
 
 import Loading from "../components/Loading";
@@ -22,6 +22,7 @@ import 'primeicons/primeicons.css';
 import "primereact/resources/themes/lara-light-indigo/theme.css";     
 import "primereact/resources/primereact.min.css";
 import "react-datepicker/dist/react-datepicker.css";
+import { apiFetch } from "../api";
 
 const styles = StyleSheet.create({
   page: {
@@ -191,8 +192,8 @@ class LienForm extends Component {
     file_data.append('contractor_id', this.state.contractor._id)
     console.log(file_data.get('file'))
 
-    // var response = await fetch("http://localhost:4000/file_upload/", {
-    var response = await fetch("https://sanders-hyland-server.herokuapp.com/file_upload/", {
+    // var response = await apiFetch("/file_upload/", {
+    var response = await apiFetch("/file_upload/", {
       method: "POST",
       body: file_data
     })
@@ -208,7 +209,7 @@ class LienForm extends Component {
         try {
           const payload = { ...form };
           delete payload._id;
-          await fetch("https://sanders-hyland-server.herokuapp.com/lien/update/" + lienId, {
+          await apiFetch("/lien/update/" + lienId, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -521,7 +522,7 @@ class LienForm extends Component {
 
     async handlePmJobs (id, id2) {
       console.log(id)
-        var jobs = await fetch("https://sanders-hyland-server.herokuapp.com/jobs/"+ id+ "/" + id2, {
+        var jobs = await apiFetch("/jobs/"+ id+ "/" + id2, {
          method: "GET",
          headers: {
            "Content-Type": "application/json",
@@ -601,7 +602,7 @@ class LienForm extends Component {
       });
 
       if (studentId) {
-        var response = await fetch("https://sanders-hyland-server.herokuapp.com/lien/update/"+ studentId, {
+        var response = await apiFetch("/lien/update/"+ studentId, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -612,7 +613,7 @@ class LienForm extends Component {
         console.log(response)
         this.props.history.push('/pdf/'+studentId)
       } else {
-        var response = await fetch("https://sanders-hyland-server.herokuapp.com/lien/add", {
+        var response = await apiFetch("/lien/add", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -650,7 +651,7 @@ class LienForm extends Component {
       if (this.state.form.jobNumber != "" && this.state.form.job_id != "") {
       if (studentId) {
         console.log(this.state.form)
-        var response = await fetch("https://sanders-hyland-server.herokuapp.com/lien/update/"+ studentId, {
+        var response = await apiFetch("/lien/update/"+ studentId, {
            method: "POST",
            headers: {
              "Content-Type": "application/json",
@@ -665,7 +666,7 @@ class LienForm extends Component {
         console.log(response)
         this.props.history.push('/payments-submitted/')
       } else {
-        var response = await fetch("https://sanders-hyland-server.herokuapp.com/lien/add", {
+        var response = await apiFetch("/lien/add", {
            method: "POST",
            headers: {
              "Content-Type": "application/json",
@@ -698,8 +699,8 @@ class LienForm extends Component {
     if (!studentId) {
       return;
     }
-    const response = await fetch(
-      "https://sanders-hyland-server.herokuapp.com/pdf/"+ studentId
+    const response = await apiFetch(
+      "/pdf/"+ studentId
     ).then((response) => response.json());
     console.log(response)
     console.log(response.contractorCompany)
@@ -737,7 +738,7 @@ class LienForm extends Component {
   }
 
   async handlePms() {
-    var response = await fetch("https://sanders-hyland-server.herokuapp.com/project-managers", {
+    var response = await apiFetch("/project-managers", {
        method: "GET",
        headers: {
          "Content-Type": "application/json",
@@ -752,7 +753,7 @@ class LienForm extends Component {
   }
 
   async handleJobs(id, id2) {
-    var response = await fetch("https://sanders-hyland-server.herokuapp.com/jobs/", {
+    var response = await apiFetch("/jobs/", {
        method: "GET",
        headers: {
          "Content-Type": "application/json",
@@ -769,7 +770,7 @@ class LienForm extends Component {
   }
 
   async handleMaterials() {
-    var materials = await fetch("https://sanders-hyland-server.herokuapp.com/materials", {
+    var materials = await apiFetch("/materials", {
        method: "GET",
        headers: {
          "Content-Type": "application/json",
@@ -783,7 +784,7 @@ class LienForm extends Component {
   }
 
   async handleInvoiceNumber() {
-    var response = await fetch("https://sanders-hyland-server.herokuapp.com/invoice-number", {
+    var response = await apiFetch("/invoice-number", {
        method: "GET",
        headers: {
          "Content-Type": "application/json",
@@ -801,7 +802,7 @@ class LienForm extends Component {
   }
 
   async handleContractor() {
-    var contractor = await fetch("https://sanders-hyland-server.herokuapp.com/user/"+ this.props.user.email, {
+    var contractor = await apiFetch("/user/"+ this.props.user.email, {
        method: "GET",
        headers: {
          "Content-Type": "application/json",
