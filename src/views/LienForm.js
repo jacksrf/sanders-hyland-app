@@ -15,6 +15,7 @@ import 'primeicons/primeicons.css';
 import "primereact/resources/themes/lara-light-indigo/theme.css";     
 import "primereact/resources/primereact.min.css";
 import "react-datepicker/dist/react-datepicker.css";
+import { apiFetch } from "../api";
 
 export const LienFormComponent = () => {
   const location = useLocation();
@@ -53,8 +54,8 @@ export const LienFormComponent = () => {
   });
 
   const handleDataUpdate = async (id) => {
-    const response = await fetch(
-      "https://sanders-hyland-server.herokuapp.com/pdf/"+ id
+    const response = await apiFetch(
+      "/pdf/"+ id
     ).then((response) => response.json());
     console.log(response)
     return response

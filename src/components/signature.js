@@ -3,6 +3,7 @@ import SignaturePad from 'react-signature-canvas'
 import { Button } from "reactstrap";
 
 import styles from './styles.module.css'
+import { apiFetch } from "../api";
 
 class Signature extends Component {
 
@@ -78,8 +79,8 @@ class Signature extends Component {
     delete newData._id;
 
     try {
-      const response = await fetch(
-        "https://sanders-hyland-server.herokuapp.com/update-signature/" + lienId,
+      const response = await apiFetch(
+        "/update-signature/" + lienId,
         {
           method: "POST",
           headers: {

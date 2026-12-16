@@ -26,6 +26,7 @@ import { Toast } from 'primereact/toast';
 import 'primeicons/primeicons.css';  
 import "primereact/resources/themes/lara-light-indigo/theme.css";     
 import "primereact/resources/primereact.min.css";
+import { apiFetch } from "../api";
 
 export const PaymentsComponent = () => {
   const { user } = useAuth();
@@ -75,7 +76,7 @@ export const PaymentsComponent = () => {
   }
 
   const deleteApp = async (item) => {
-    var response = await fetch("https://sanders-hyland-server.herokuapp.com/lien/delete/" + item._id, {
+    var response = await apiFetch("/lien/delete/" + item._id, {
        method: "POST",
        headers: {
          "Content-Type": "application/json",
@@ -243,7 +244,7 @@ const dateBodyTemplate = (rowData) => {
   // }
 
   const handleSubmit = async () => {
-    var contractor = await fetch("https://sanders-hyland-server.herokuapp.com/user/"+ user.email, {
+    var contractor = await apiFetch("/user/"+ user.email, {
        method: "GET",
        headers: {
          "Content-Type": "application/json",
@@ -251,8 +252,8 @@ const dateBodyTemplate = (rowData) => {
     })
     .then((contractor) => contractor.json())
     setUser(contractor)
-    const response = await fetch(
-      "https://sanders-hyland-server.herokuapp.com/liens-clean/" + contractor._id,
+    const response = await apiFetch(
+      "/liens-clean/" + contractor._id,
     ).then((response) => response.json());
     console.log(response)
     setPayments(response.reverse())

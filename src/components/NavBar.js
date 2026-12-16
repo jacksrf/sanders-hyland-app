@@ -27,6 +27,7 @@ import {
 
 import { useAuth } from "../auth/AuthContext";
 import { useHistory } from "react-router-dom";
+import { apiFetch } from "../api";
 
 const NavBar = () => {
   const profile_menu = useRef(null);
@@ -55,7 +56,7 @@ const NavBar = () => {
 
   const handleDataUpdate = async (email) => {
     console.log(email)
-      var response = await fetch("https://sanders-hyland-server.herokuapp.com/user/"+ email, {
+      var response = await apiFetch("/user/"+ email, {
         // mode:'no-cors',
        method: "GET",
        headers: {
