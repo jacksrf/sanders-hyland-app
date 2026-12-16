@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { getApiBaseUrl } from "../config";
 import {
   apiFetch,
   getStoredToken,
   getStoredUser,
+  signIn,
+  signOut,
   storeSession,
 } from "../api";
 
@@ -12,18 +13,19 @@ const AuthContext = createContext(null);
 /**
  * Self-hosted replacement for Auth0's Auth0Provider.
  *
- * Exposes the same surface the app already consumed from `useAuth0()`
- * (isLoading, error, user, isAuthenticated) plus `login` and `logout`.
- * The JWT + user record are kept in localStorage so the session survives a
- * refresh; a stored token without a stored user is rehydrated via
- * GET /api/auth/me.
+ * Sessions live on the server (MongoDB). The browser keeps the session token
+ * and the signed-in user in localStorage so a refresh stays signed in, and
+ * checks the token with GET /api/auth/me on load: an expired or signed-out
+ * session sends the user back to the sign-in page.
+ *
+ * Exposes the surface the app consumed from `useAuth0()` (isLoading, user,
+ * isAuthenticated) plus `login` and `logout`.
  */
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
 
-  // Bootstrap: restore any stored session on first load.
+  // On first load, check any stored session with the server.
   useEffect(() => {
     let isMounted = true;
 
@@ -35,30 +37,22 @@ export const AuthProvider = ({ children }) => {
       }
 
       const storedUser = getStoredUser();
-      if (storedUser) {
-        if (isMounted) {
-          setUser(storedUser);
-          setIsLoading(false);
-        }
-        return;
-      }
-
-      // Token without a user record (e.g. storage partially cleared):
-      // ask the API who we are.
       try {
         const response = await apiFetch("/api/auth/me");
-        if (!response.ok) {
-          throw new Error(`Token rehydration failed (${response.status})`);
-        }
-        const body = await response.json();
-        if (isMounted && body.user) {
+        if (response.ok) {
+          const body = await response.json();
           storeSession(token, body.user);
-          setUser(body.user);
+          if (isMounted) setUser(body.user);
+        } else if (response.status === 401) {
+          // Expired, signed out elsewhere, or password reset: sign in again.
+          storeSession(null);
+        } else if (storedUser && isMounted) {
+          // Server trouble: keep working with the stored session.
+          setUser(storedUser);
         }
       } catch (err) {
-        // Bad/expired token or unreachable API: start clean rather than
-        // leaving the app stuck in a loading state.
-        storeSession(null);
+        // Offline or unreachable: keep working with the stored session.
+        if (storedUser && isMounted) setUser(storedUser);
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -71,40 +65,19 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   /**
-   * Sign in against the API. Returns the signed-in user on success and
-   * throws on failure (the error message is also exposed via `error`).
+   * Sign in against the API. Resolves to the signed-in user, or throws an
+   * Error whose message can be shown to the user.
    */
   const login = async (email, password) => {
-    setError(null);
-    try {
-      const response = await fetch(`${getApiBaseUrl()}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const body = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        const message = body.error || "Login failed";
-        setError(message);
-        throw new Error(message);
-      }
-
-      storeSession(body.token, body.user);
-      setUser(body.user);
-      return body.user;
-    } catch (err) {
-      if (!err.message || err.message === "Failed to fetch") {
-        setError("Could not reach the server. Please try again.");
-        throw new Error("Could not reach the server. Please try again.");
-      }
-      throw err;
-    }
+    const body = await signIn(email, password);
+    storeSession(body.token, body.user);
+    setUser(body.user);
+    return body.user;
   };
 
-  /** Clear the session and return to the home page. */
-  const logout = () => {
+  /** End the session on the server and forget it here. */
+  const logout = async () => {
+    await signOut();
     storeSession(null);
     setUser(null);
   };
@@ -112,7 +85,6 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     isLoading,
-    error,
     isAuthenticated: !!user,
     login,
     logout,

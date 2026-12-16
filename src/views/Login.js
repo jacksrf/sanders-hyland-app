@@ -1,97 +1,87 @@
 import React, { useState } from "react";
-import { Card } from "primereact/card";
 import { Button } from "primereact/button";
 import { InputText } from "primereact/inputtext";
-import { useHistory, useLocation, Redirect } from "react-router-dom";
+import { Link, useHistory, useLocation, Redirect } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-
-import "primeicons/primeicons.css";
-import "primereact/resources/themes/lara-light-indigo/theme.css";
-import "primereact/resources/primereact.min.css";
+import {
+  AuthCard,
+  ErrorText,
+  Field,
+  NoticeText,
+  inputStyle,
+} from "../components/AuthCard";
 
 /**
- * Sign-in page for the self-hosted auth flow. After a successful login the
- * user is sent back to where they were headed (stored by RequireAuth in
- * location.state.from), or to the home page.
+ * Sign-in page. After a successful sign-in the user is sent back to where
+ * they were headed (stored by RequireAuth in location.state.from), or to the
+ * home page. The reset-password page sends people here with a message.
  */
 const Login = () => {
-  const { login, error, isAuthenticated } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const history = useHistory();
   const location = useLocation();
+  const state = location.state || {};
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState(null);
+  const [error, setError] = useState(null);
 
   if (isAuthenticated) {
-    return <Redirect to="/" />;
+    return <Redirect to={state.from || "/"} />;
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setFormError(null);
+    setError(null);
     setSubmitting(true);
     try {
       await login(email.trim(), password);
-      const redirectTo =
-        (location.state && location.state.from) || "/";
-      history.replace(redirectTo);
+      history.replace(state.from || "/");
     } catch (err) {
-      setFormError(err.message);
-    } finally {
+      setError(err.message);
       setSubmitting(false);
     }
   };
 
-  const displayedError = formError || error;
-
   return (
-    <div className="login-page p-grid p-justify-center">
-      <div className="p-col-12 p-md-6 p-lg-4">
-        <Card title="Contractor Sign In">
-          <form onSubmit={handleSubmit}>
-            <div className="p-field" style={{ marginBottom: "1rem" }}>
-              <label htmlFor="email" style={{ display: "block", marginBottom: ".25rem" }}>
-                Email
-              </label>
-              <InputText
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoFocus
-                style={{ width: "100%" }}
-              />
-            </div>
-            <div className="p-field" style={{ marginBottom: "1rem" }}>
-              <label htmlFor="password" style={{ display: "block", marginBottom: ".25rem" }}>
-                Password
-              </label>
-              <InputText
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                style={{ width: "100%" }}
-              />
-            </div>
-            {displayedError && (
-              <p style={{ color: "#b00020", marginBottom: "1rem" }}>
-                {displayedError}
-              </p>
-            )}
-            <Button
-              type="submit"
-              label={submitting ? "Signing in..." : "Sign in"}
-              disabled={submitting}
-              style={{ width: "100%" }}
-            />
-          </form>
-        </Card>
-      </div>
-    </div>
+    <AuthCard title="Contractor Sign In">
+      <form onSubmit={handleSubmit}>
+        <NoticeText>{!error && state.message}</NoticeText>
+        <Field id="email" label="Email">
+          <InputText
+            id="email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoFocus
+            style={inputStyle}
+          />
+        </Field>
+        <Field id="password" label="Password">
+          <InputText
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            style={inputStyle}
+          />
+        </Field>
+        <ErrorText>{error}</ErrorText>
+        <Button
+          type="submit"
+          label={submitting ? "Signing in..." : "Sign in"}
+          disabled={submitting}
+          style={inputStyle}
+        />
+        <p style={{ marginTop: "1rem", textAlign: "center" }}>
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
+      </form>
+    </AuthCard>
   );
 };
 
